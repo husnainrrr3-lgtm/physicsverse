@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<title>PhysicsVerse – Physics Lab</title>
+<meta name="claude:search" content="PhysicsVerse is a dark-themed physics learning app in Roman Urdu. It has interactive simulations (projectile, spring SHM, inclined plane), a competitive quiz with XP and leaderboard, an online doubts board, and an AI physics tutor. Similar to PhET-style labs.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0b0f1a;--card:#141b2d;--line:#24304d;--tx:#e8edf8;--mu:#8fa0c4;--ac:#5eead4;--ac2:#a78bfa;--bad:#fb7185;--ok:#4ade80;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1b2450 0,var(--bg) 60%);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.xp{margin-left:auto;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:99px;font-weight:600}
+nav{display:flex;gap:6px;padding:0 16px;overflow-x:auto}
+nav button{flex:none;background:var(--card);color:var(--mu);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+nav button.on{color:#06201c;background:var(--ac);border-color:var(--ac);font-weight:700}
+main{max-width:980px;margin:14px auto;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+canvas{width:100%;height:auto;background:#0a1020;border-radius:10px;border:1px solid var(--line);display:block}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label{display:block;color:var(--mu);font-size:13px;min-width:150px;flex:1}
+input[type=range]{width:100%;accent-color:var(--ac)}
+button.b,select,input[type=text],textarea{background:#0f1730;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+button.b{cursor:pointer;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#05121a;font-weight:700;border:0}
+button.b.s{background:#0f1730;color:var(--tx);border:1px solid var(--line)}
+textarea,input[type=text]{width:100%}
+.stats{display:flex;gap:10px;flex-wrap:wrap;color:var(--mu);font-size:13px}.stats b{color:var(--ac)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;background:#0f1730;color:var(--tx);border:1px solid var(--line);border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--ac)}.opt.ok{border-color:var(--ok);background:#0f2a1c}.opt.no{border-color:var(--bad);background:#2a1019}
+.bar{height:6px;background:#0f1730;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .3s}
+.msg{white-space:pre-wrap;padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}
+.me{background:#1d2a52;margin-left:auto}.ai{background:#10241f;border:1px solid #1d4a40}
+.lb div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.mu{color:var(--mu);font-size:13px}.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>⚛️ PhysicsVerse</h1><span class="mu" id="who"></span><div class="xp">⭐ XP: <span id="xp">0</span></div></header>
+<nav id="nav"></nav>
+<main>
+<section id="t-lab">
+ <div class="card">
+  <div class="row"><select id="sim"><option value="proj">🎯 Projectile Motion</option><option value="shm">🌀 Spring SHM</option><option value="inc">⛰️ Inclined Plane</option></select>
+  <button class="b" id="play">▶ Play / Reset</button><button class="b s" id="askai">🤖 AI se poocho</button></div>
+  <div id="ctl" class="row" style="margin-top:10px"></div>
+ </div>
+ <div class="card"><canvas id="cv" width="900" height="420"></canvas><div class="stats" id="st" style="margin-top:8px"></div><div class="mu" id="why" style="margin-top:6px"></div></div>
+</section>
+<section id="t-topics" class="hide"><div class="card row"><input type="text" id="tp-s" placeholder="Topic search karo (jaise: lens, Ohm, entropy)…" style="flex:2"><select id="tp-c" style="flex:1"></select></div><div id="tp-list"></div></section>
+<section id="t-quiz" class="hide">
+ <div class="card"><div class="row"><b id="qn">Sawal</b><span class="mu" id="qt" style="margin-left:auto"></span></div><div class="bar" style="margin:8px 0"><i id="qb" style="width:100%"></i></div>
+  <div id="qq" style="font-size:17px;margin:8px 0"></div><div id="qo"></div><div id="qe" class="mu" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:8px"><button class="b hide" id="qnext">Agla sawal ➜</button><button class="b s hide" id="qai">🤖 AI se samjho</button></div></div>
+ <div class="card"><b>🏆 Leaderboard (online)</b><div class="lb" id="lb"><span class="mu">Loading…</span></div></div>
+</section>
+<section id="t-qa" class="hide">
+ <div class="card"><b>❓ Apna sawal online poochen</b><textarea id="qa-in" rows="3" placeholder="Physics ka sawal likhen…"></textarea><div class="row" style="margin-top:8px"><button class="b" id="qa-post">Post karo</button><span class="mu" id="qa-note"></span></div></div>
+ <div id="qa-list"></div>
+</section>
+<section id="t-ai" class="hide">
+ <div class="card"><b>🤖 AI Physics Tutor</b> <span class="mu">(internet search ke sath)</span>
+  <div id="chat" style="min-height:220px;max-height:55vh;overflow:auto;margin:8px 0"></div>
+  <div class="row"><textarea id="ai-in" rows="2" placeholder="Koi bhi physics sawal ya numerical likhen…" style="flex:1"></textarea><button class="b" id="ai-go">Bhejo</button></div><div class="mu" id="ai-note"></div></div>
+</section>
+</main>
+<script>
+if(!window.claude){window.claude={use:async n=>{if(n!=="sample")return null;const s=async(m,o={})=>{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:m})});const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===429?"rate_limited":"error",message:j.error||("HTTP "+r.status)};if(o.onText)o.onText({text:j.text});return{text:j.text,sources:[]}};s.limits=async()=>({webSearch:false});return s}}}
+</script>
+<script>
+const $=s=>document.querySelector(s);
+const tabs=[["lab","🔬 Lab"],["topics","📚 Topics"],["quiz","🏆 Quiz & Compete"],["qa","💬 Online Sawal"],["ai","🤖 AI Tutor"]];
+let xp=0,name="",uid=null,db=null,sample=null,webOK=false;
+try{xp=+localStorage.getItem("pv_xp")||0;name=localStorage.getItem("pv_name")||""}catch(e){}
+$("#xp").textContent=xp;
+tabs.forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.onclick=()=>show(k);b.dataset.k=k;$("#nav").append(b)});
+function show(k){tabs.forEach(([t])=>$("#t-"+t).classList.toggle("hide",t!==k));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))}
+show("lab");
+function ensureName(){if(!name){name=(prompt&&0)||"";}return name}
+function askName(){const n=($("#nick")||{}).value;return n}
+function addXp(n){xp+=n;$("#xp").textContent=xp;try{localStorage.setItem("pv_xp",xp)}catch(e){}saveScore()}
+/* ---------- LAB ---------- */
+const cv=$("#cv"),g=cv.getContext("2d");
+const P={proj:[["v","Speed v (m/s)",5,60,30],["a","Angle θ (°)",5,85,45],["g","Gravity g (m/s²)",2,25,9.8]],
+shm:[["k","Spring k (N/m)",5,200,50],["m","Mass m (kg)",0.2,10,1],["A","Amplitude A (m)",0.2,2,1]],
+inc:[["th","Angle θ (°)",5,70,30],["mu","Friction μ",0,1,0.2],["m","Mass m (kg)",1,20,5]]};
+let val={},t0=0,run=0;
+function build(){const s=$("#sim").value;$("#ctl").innerHTML="";val={};P[s].forEach(([k,l,mn,mx,d])=>{val[k]=d;const w=document.createElement("label");const sp=document.createElement("span");sp.textContent=l+": "+d;const r=document.createElement("input");r.type="range";r.min=mn;r.max=mx;r.step=(mx-mn)/200;r.value=d;r.oninput=()=>{val[k]=+r.value;sp.textContent=l+": "+(+r.value).toFixed(2);reset()};w.append(sp,r);$("#ctl").append(w)});reset()}
+function reset(){t0=performance.now();run=1}
+$("#sim").onchange=build;$("#play").onclick=reset;
+function axes(){g.fillStyle="#0a1020";g.fillRect(0,0,900,420);g.strokeStyle="#1b2646";g.lineWidth=1;for(let x=0;x<900;x+=50){g.beginPath();g.moveTo(x,0);g.lineTo(x,420);g.stroke()}for(let y=0;y<420;y+=50){g.beginPath();g.moveTo(0,y);g.lineTo(900,y);g.stroke()}}
+function arrow(x,y,dx,dy,c,l){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy);g.stroke();const a=Math.atan2(dy,dx);g.beginPath();g.moveTo(x+dx,y+dy);g.lineTo(x+dx-9*Math.cos(a-.4),y+dy-9*Math.sin(a-.4));g.lineTo(x+dx-9*Math.cos(a+.4),y+dy-9*Math.sin(a+.4));g.fill();g.font="12px sans-serif";g.fillText(l,x+dx+4,y+dy)}
+function frame(now){const s=$("#sim").value,t=(now-t0)/1000;axes();
+if(s==="proj"){const th=val.a*Math.PI/180,vx=val.v*Math.cos(th),vy=val.v*Math.sin(th),T=2*vy/val.g,R=vx*T,H=vy*vy/(2*val.g),sc=Math.min(800/Math.max(R,1),330/Math.max(H,1));const tt=Math.min(t,T);
+g.strokeStyle="#334";g.setLineDash([4,5]);g.beginPath();for(let i=0;i<=60;i++){const q=T*i/60;const X=40+vx*q*sc,Y=380-(vy*q-.5*val.g*q*q)*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke();g.setLineDash([]);
+const x=40+vx*tt*sc,y=380-(vy*tt-.5*val.g*tt*tt)*sc,vyn=vy-val.g*tt;g.fillStyle="#5eead4";g.beginPath();g.arc(x,y,9,0,7);g.fill();arrow(x,y,vx*2,0,"#a78bfa","vx");arrow(x,y,0,-vyn*2,"#fb7185","vy");g.fillStyle="#2a3a66";g.fillRect(0,388,900,32);
+$("#st").innerHTML=`<span>Time: <b>${tt.toFixed(2)}s</b></span><span>Range R=v²sin2θ/g: <b>${R.toFixed(1)} m</b></span><span>Max height: <b>${H.toFixed(1)} m</b></span><span>Flight T: <b>${T.toFixed(2)}s</b></span>`;
+$("#why").textContent="vx hamesha constant rehti hai (koi horizontal force nahi), vy gravity ki wajah se kam hoti hai. θ=45° par range sab se zyada hoti hai.";}
+if(s==="shm"){const w=Math.sqrt(val.k/val.m),x=val.A*Math.cos(w*t),cx=300+x*90;g.strokeStyle="#8fa0c4";g.lineWidth=3;g.beginPath();g.moveTo(40,150);for(let i=0;i<=20;i++){g.lineTo(40+(cx-40-40)*i/20,150+(i%2?12:-12))}g.lineTo(cx-40,150);g.stroke();g.fillStyle="#5eead4";g.fillRect(cx-40,110,80,80);g.fillStyle="#2a3a66";g.fillRect(30,100,10,100);g.fillRect(0,190,900,10);
+g.strokeStyle="#a78bfa";g.lineWidth=2;g.beginPath();for(let i=0;i<500;i++){const tq=t-(500-i)/100;const X=350+i,Y=320-val.A*Math.cos(w*tq)*50;i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke();g.fillStyle="#8fa0c4";g.fillText("x–t graph",350,250);
+const v=-val.A*w*Math.sin(w*t),KE=.5*val.m*v*v,PE=.5*val.k*x*x;$("#st").innerHTML=`<span>ω=√(k/m): <b>${w.toFixed(2)} rad/s</b></span><span>T=2π/ω: <b>${(2*Math.PI/w).toFixed(2)}s</b></span><span>KE: <b>${KE.toFixed(1)} J</b></span><span>PE: <b>${PE.toFixed(1)} J</b></span><span>KE+PE: <b>${(KE+PE).toFixed(1)} J</b></span>`;$("#why").textContent="Total energy ½kA² constant rehti hai; KE aur PE aapas me badalte rehte hain. Period sirf k aur m par depend karta hai, amplitude par nahi.";}
+if(s==="inc"){const th=val.th*Math.PI/180,mu=val.mu,a=Math.max(0,9.8*(Math.sin(th)-mu*Math.cos(th))),d=Math.min(.5*a*t*t,6),L=520,bx=70,by=350;const ex=bx+L*Math.cos(th),ey=by-L*Math.sin(th);g.fillStyle="#1d2a52";g.beginPath();g.moveTo(bx,by);g.lineTo(ex,ey);g.lineTo(ex,by);g.fill();
+const px=ex-(70+d*40)*Math.cos(th)-0,py=ey+(70+d*40)*Math.sin(th);g.save();g.translate(px,py);g.rotate(-th);g.fillStyle="#5eead4";g.fillRect(-25,-40,50,40);g.restore();
+const cx=px,cy=py-20;arrow(cx,cy,0,60,"#fb7185","mg");arrow(cx,cy,-Math.cos(th)*45*-1*-1,0,"transparent","");arrow(cx,cy,Math.sin(th)*50,-Math.cos(th)*50,"#a78bfa","N");if(mu>0)arrow(cx,cy,-Math.cos(th)*Math.min(40,mu*Math.cos(th)*60),Math.sin(th)*Math.min(40,mu*Math.cos(th)*60),"#fbbf24","f");
+$("#st").innerHTML=`<span>a = g(sinθ − μcosθ): <b>${a.toFixed(2)} m/s²</b></span><span>Normal N: <b>${(val.m*9.8*Math.cos(th)).toFixed(1)} N</b></span><span>Friction max: <b>${(mu*val.m*9.8*Math.cos(th)).toFixed(1)} N</b></span><span>${a===0?"Block ruka rahega (tanθ ≤ μ)":"Block phisal raha hai"}</span>`;$("#why").textContent="Block tab phislta hai jab tanθ > μ. Acceleration par mass ka koi asar nahi — mass dono taraf cancel ho jata hai.";}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);build();
+$("#askai").onclick=()=>{show("ai");$("#ai-in").value="Mujhe "+$("#sim").selectedOptions[0].textContent+" ka concept simple Roman Urdu me samjhao, formulas aur ek solved example ke sath. Mere current values: "+JSON.stringify(val);$("#ai-in").focus()};
+/* ---------- TOPICS ---------- */
+const T=[
+["Mechanics","Vectors & Scalars","Vector ki magnitude aur direction hoti hai (force, velocity); scalar sirf magnitude (mass, time). Components: Ax=Acosθ, Ay=Asinθ.","R²=A²+B²+2ABcosθ"],
+["Mechanics","Kinematics (1D)","Constant acceleration ki motion ke teen equations.","v=u+at, s=ut+½at², v²=u²+2as"],
+["Mechanics","Free Fall","Sirf gravity ke asar me girna; mass se koi farq nahi.","v=gt, h=½gt²"],
+["Mechanics","Projectile Motion","Horizontal aur vertical motion alag alag; vx constant, vy par g.","R=v²sin2θ/g, H=v²sin²θ/2g","proj"],
+["Mechanics","Newton's Laws","1: inertia. 2: F=ma. 3: har action ka barabar ulta reaction.","F=ma"],
+["Mechanics","Friction","Sath ke contact par harkat ki mukhalif force.","f=μN","inc"],
+["Mechanics","Inclined Plane","Weight ke do components: sath ke sath mgsinθ, sath par mgcosθ.","a=g(sinθ−μcosθ)","inc"],
+["Mechanics","Momentum & Impulse","Momentum p=mv; impulse = force × time = momentum ki tabdeeli.","p=mv, J=FΔt=Δp"],
+["Mechanics","Conservation of Momentum","Bahari force na ho to total momentum constant (collision, explosion).","m₁u₁+m₂u₂=m₁v₁+m₂v₂"],
+["Mechanics","Collisions (Elastic/Inelastic)","Elastic me KE bachti hai, inelastic me nahi; momentum dono me bachta hai.","e=(v₂−v₁)/(u₁−u₂)"],
+["Mechanics","Work, Energy, Power","Work = force × displacement; work-energy theorem.","W=Fdcosθ, KE=½mv², P=W/t"],
+["Mechanics","Potential Energy & Conservation","Gravitational PE=mgh; conservative system me total energy constant.","PE=mgh, KE+PE=const"],
+["Mechanics","Circular Motion","Markaz ki taraf centripetal acceleration.","a=v²/r=ω²r, F=mv²/r"],
+["Mechanics","Torque & Rotation","Rotation ka asar force × arm; I rotational inertia.","τ=rFsinθ=Iα"],
+["Mechanics","Angular Momentum","Bahari torque na ho to L constant (skater ka spin).","L=Iω"],
+["Mechanics","Equilibrium","Net force aur net torque dono zero.","ΣF=0, Στ=0"],
+["Gravitation","Newton's Gravitation","Do masses ke darmiyan kashish, doori ke square se ulta.","F=Gm₁m₂/r²"],
+["Gravitation","Orbits & Satellites","Orbital speed aur Kepler ke 3 qawaneen.","v=√(GM/r), T²∝r³"],
+["Gravitation","Escape Velocity","Gravity se nikalne ki kam az kam speed.","v=√(2GM/R)"],
+["Oscillations","Simple Harmonic Motion","Restoring force displacement ke mutanasib.","a=−ω²x, T=2π/ω","shm"],
+["Oscillations","Spring-Mass System","Hooke's law; period mass aur k par.","F=−kx, T=2π√(m/k)","shm"],
+["Oscillations","Simple Pendulum","Chhote angle par SHM; period length par.","T=2π√(L/g)"],
+["Matter","Elasticity","Stress aur strain ka ratio Young's modulus.","Y=(F/A)/(ΔL/L)"],
+["Matter","Fluid Pressure","Gehrai ke sath pressure barhta hai; Pascal's law.","P=P₀+ρgh"],
+["Matter","Buoyancy (Archimedes)","Dooba hua hissa jitna fluid hatata hai uska weight upthrust hai.","F=ρVg"],
+["Matter","Fluid Flow","Continuity aur Bernoulli's principle.","A₁v₁=A₂v₂, P+½ρv²+ρgh=const"],
+["Matter","Surface Tension & Viscosity","Surface ki force; fluid ki internal friction (Stokes' law).","F=6πηrv"],
+["Thermal","Temperature & Heat","Heat energy hai, temperature us ka naap; specific heat.","Q=mcΔT"],
+["Thermal","Thermal Expansion","Garam karne par length/volume barhta hai.","ΔL=αLΔT"],
+["Thermal","Heat Transfer","Conduction, convection, radiation.","Q/t=kAΔT/L"],
+["Thermal","Gas Laws & Ideal Gas","Boyle, Charles, Gay-Lussac ka combination.","PV=nRT"],
+["Thermal","Kinetic Theory","Gas ka pressure molecules ki takraoo se; temperature = average KE.","KE=³⁄₂kT"],
+["Thermal","Thermodynamics Laws","1: energy conservation, 2: entropy barhti hai.","ΔU=Q−W"],
+["Waves","Wave Basics","Frequency, wavelength, speed ka rishta.","v=fλ"],
+["Waves","Superposition & Interference","Do waves ka milna: constructive/destructive.","Δ=nλ (max), (n+½)λ (min)"],
+["Waves","Standing Waves","String/pipe me harmonics.","f=nv/2L"],
+["Waves","Sound & Doppler Effect","Source ya observer ke harkat se frequency badalti hai.","f'=f(v±vo)/(v∓vs)"],
+["Optics","Reflection & Mirrors","Angle of incidence = angle of reflection.","1/f=1/u+1/v"],
+["Optics","Refraction & Snell's Law","Alag medium me light ka mur jana.","n₁sinθ₁=n₂sinθ₂"],
+["Optics","Lenses","Convex/concave lens ki image formation.","1/f=1/v−1/u, m=v/u"],
+["Optics","Total Internal Reflection","Critical angle se zyada par poori light wapas (optical fibre).","sinC=1/n"],
+["Optics","Young's Double Slit","Light ka interference; fringe width.","β=λD/d"],
+["Electricity","Coulomb's Law & Electric Field","Charges ke darmiyan force aur field.","F=kq₁q₂/r², E=F/q"],
+["Electricity","Potential & Capacitors","Capacitor charge store karta hai.","C=Q/V, U=½CV²"],
+["Electricity","Ohm's Law & Resistance","Current voltage ke mutanasib.","V=IR, R=ρL/A"],
+["Electricity","Series & Parallel Circuits","Resistors ko jodne ke tareeqe.","Rs=R₁+R₂, 1/Rp=1/R₁+1/R₂"],
+["Electricity","Kirchhoff's Laws","Junction par current conserved; loop me voltage sum zero.","ΣI=0, ΣV=0"],
+["Electricity","Electric Power","Circuit ki energy ka rate.","P=VI=I²R"],
+["Magnetism","Magnetic Force","Moving charge/current par force.","F=qvBsinθ, F=BILsinθ"],
+["Magnetism","Electromagnetic Induction","Badalta flux EMF paida karta hai (Faraday, Lenz).","ε=−dΦ/dt"],
+["Magnetism","AC & Transformer","Voltage ratio turns ke ratio se.","Vs/Vp=Ns/Np"],
+["Modern","Photoelectric Effect","Light ke photons electron nikalte hain.","E=hf=φ+KEmax"],
+["Modern","Atomic Structure (Bohr)","Energy levels aur spectral lines.","En=−13.6/n² eV"],
+["Modern","Radioactivity & Nuclear","Decay, half-life, E=mc².","N=N₀e^(−λt), E=mc²"],
+["Modern","Special Relativity","Speed of light constant; time dilation.","t=t₀/√(1−v²/c²)"],
+["Modern","de Broglie & Quantum","Particles ki wave nature.","λ=h/p"]];
+const cats=["Sab",...new Set(T.map(x=>x[0]))];cats.forEach(c=>{const o=document.createElement("option");o.textContent=c;$("#tp-c").append(o)});
+function tpDraw(){const q=$("#tp-s").value.toLowerCase(),c=$("#tp-c").value,L=$("#tp-list");L.innerHTML="";T.filter(x=>(c==="Sab"||x[0]===c)&&(x[1]+x[2]+x[3]).toLowerCase().includes(q)).forEach(x=>{const d=document.createElement("div");d.className="card";const h=document.createElement("b");h.textContent=x[1];const k=document.createElement("span");k.className="mu";k.textContent="  · "+x[0];const p=document.createElement("div");p.textContent=x[2];const f=document.createElement("div");f.style.cssText="color:var(--ac);margin:6px 0;font-family:monospace";f.textContent=x[3];const r=document.createElement("div");r.className="row";const a=document.createElement("button");a.className="b";a.textContent="🤖 AI se samjho";a.onclick=()=>{show("ai");$("#ai-in").value="'"+x[1]+"' ka concept bilkul basic se samjhao, formula "+x[3]+" ka matlab, ek real-life example aur ek solved numerical do.";ask()};r.append(a);if(x[4]){const s=document.createElement("button");s.className="b s";s.textContent="▶ Lab me dekho";s.onclick=()=>{show("lab");$("#sim").value=x[4];build()};r.append(s)}d.append(h,k,p,f,r);L.append(d)})}
+$("#tp-s").oninput=tpDraw;$("#tp-c").onchange=tpDraw;tpDraw();
+/* ---------- QUIZ ---------- */
+const Q=[
+["Ek ball 20 m/s se seedha upar phenki. Max height? (g=10)",["10 m","20 m","40 m","5 m"],1,"h=v²/2g=400/20=20 m."],
+["Projectile ki range kis angle par sab se zyada hoti hai?",["30°","45°","60°","90°"],1,"R=v²sin2θ/g, sin2θ=1 jab θ=45°."],
+["Newton ka doosra qanoon?",["F=mv","F=ma","F=m/a","F=a/m"],1,"Net force = mass × acceleration."],
+["Spring-mass ka time period kis par depend NAHI karta?",["Mass","Spring constant","Amplitude","Teeno"],2,"T=2π√(m/k): amplitude se independent."],
+["10 kg block, μ=0.2, flat surface par. Friction? (g=10)",["10 N","20 N","2 N","200 N"],1,"f=μmg=0.2×10×10=20 N."],
+["Free fall me 3 s baad velocity? (g=10, u=0)",["10 m/s","30 m/s","45 m/s","60 m/s"],1,"v=gt=30 m/s."],
+["Kinetic energy formula?",["mv","½mv²","mgh","½kx²"],1,"KE=½mv²."],
+["Circular motion me centripetal force ki direction?",["Bahar ki taraf","Tangent ke sath","Markaz ki taraf","Upar ki taraf"],2,"Hamesha markaz (center) ki taraf."],
+["Ohm's law?",["V=IR","V=I/R","P=VI","Q=It"],0,"Potential difference = current × resistance."],
+["Light ki speed vacuum me kitni hai?",["3×10⁶ m/s","3×10⁸ m/s","3×10¹⁰ m/s","3×10⁵ m/s"],1,"c≈3×10⁸ m/s."]];
+let qi=0,streak=0,qscore=0,qtime=20,qtimer=null,answered=false,order=[];
+function qstart(){order=[...Q.keys()].sort(()=>Math.random()-.5);qi=0;streak=0;qscore=0;qshow()}
+function qshow(){clearInterval(qtimer);answered=false;if(qi>=order.length){$("#qq").textContent="🎉 Quiz khatam! Is round ka score: "+qscore;$("#qo").innerHTML="";$("#qe").textContent="";$("#qnext").textContent="Dobara khelo";$("#qnext").classList.remove("hide");$("#qnext").onclick=qstart;$("#qai").classList.add("hide");$("#qb").style.width="0";return}
+const q=Q[order[qi]];$("#qn").textContent=`Sawal ${qi+1}/${order.length} · 🔥 streak ${streak}`;$("#qq").textContent=q[0];$("#qe").textContent="";$("#qnext").classList.add("hide");$("#qai").classList.add("hide");$("#qo").innerHTML="";
+q[1].forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>qans(i,b);$("#qo").append(b)});qtime=20;qtick();qtimer=setInterval(()=>{qtime--;qtick();if(qtime<=0){qans(-1)}},1000)}
+function qtick(){$("#qt").textContent="⏱ "+qtime+"s";$("#qb").style.width=(qtime/20*100)+"%"}
+function qans(i,b){if(answered)return;answered=true;clearInterval(qtimer);const q=Q[order[qi]],ok=i===q[2];const bs=$("#qo").children;bs[q[2]].classList.add("ok");if(!ok&&b)b.classList.add("no");
+if(ok){streak++;const pts=10+qtime+Math.min(streak,5)*2;qscore+=pts;addXp(pts);$("#qe").textContent=`✅ Sahi! +${pts} XP\n`+q[3]}else{streak=0;$("#qe").textContent=(i<0?"⏰ Time khatam. ":"❌ Ghalat. ")+q[3]}
+$("#qe").style.whiteSpace="pre-wrap";$("#qnext").textContent="Agla sawal ➜";$("#qnext").onclick=()=>{qi++;qshow()};$("#qnext").classList.remove("hide");$("#qai").classList.remove("hide");$("#qai").onclick=()=>{show("ai");$("#ai-in").value="Is sawal ko step by step samjhao: "+q[0]+" Options: "+q[1].join(", ")+". Sahi jawab: "+q[1][q[2]];}}
+qstart();
+/* ---------- ONLINE (db) ---------- */
+function nick(){if(!name){name=(window.prompt?window.prompt("Apna nickname likhen (leaderboard par nazar aayega):","")||"":"")||"Student"+Math.floor(Math.random()*900+100);try{localStorage.setItem("pv_name",name)}catch(e){}}$("#who").textContent="👤 "+name;return name}
+if(name)$("#who").textContent="👤 "+name;
+async function saveScore(){if(!db||!uid)return;try{await db.doc("scores/"+uid).set({name:name||"Student",xp:xp,t:Date.now()})}catch(e){}}
+(async()=>{try{db=await claude.use("db");const u=await claude.use("user");if(u)uid=await u.id()}catch(e){}
+if(!db||!uid){$("#lb").innerHTML='<span class="mu">Online leaderboard abhi is website par band hai (jald aayega).</span>';$("#qa-note").textContent="Online sawal abhi band hain (jald aayenge).";return}
+const done=setTimeout(()=>{if($("#lb").textContent.includes("Loading"))$("#lb").textContent="Abhi koi score nahi."},10000);
+db.collection("scores").orderBy("xp","desc").limit(10).onSnapshot(s=>{clearTimeout(done);const l=$("#lb");l.innerHTML="";if(!s.docs.length){l.innerHTML='<span class="mu">Abhi koi score nahi — pehle aap bano!</span>';return}s.docs.forEach((d,i)=>{const x=d.data(),r=document.createElement("div"),a=document.createElement("span"),c=document.createElement("b");a.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+x.name;c.textContent=x.xp+" XP";r.append(a,c);l.append(r)})});
+let qs=[],as=[];const draw=()=>{const L=$("#qa-list");L.innerHTML="";qs.forEach(q=>{const c=document.createElement("div");c.className="card";const h=document.createElement("b");h.textContent=q.q;const m=document.createElement("div");m.className="mu";m.textContent="— "+q.name;c.append(h,m);as.filter(a=>a.qid===q.id).forEach(a=>{const p=document.createElement("div");p.className="msg ai";p.textContent=a.name+": "+a.text;c.append(p)});const r=document.createElement("div");r.className="row";const i=document.createElement("input");i.type="text";i.placeholder="Jawab likhen…";i.style.flex="1";const b=document.createElement("button");b.className="b s";b.textContent="Jawab do";b.onclick=async()=>{if(!i.value.trim())return;const id="a"+Date.now()+Math.random().toString(36).slice(2,6);try{await db.doc("answers/"+id).set({qid:q.id,name:nick(),text:i.value.trim().slice(0,600),t:Date.now()});addXp(5);i.value=""}catch(e){$("#qa-note").textContent="Save nahi hua."}};r.append(i,b);c.append(r);L.append(c)})};
+db.collection("questions").orderBy("t","desc").limit(30).onSnapshot(s=>{qs=s.docs.map(d=>({id:d.id,...d.data()}));draw()});
+db.collection("answers").orderBy("t","asc").limit(300).onSnapshot(s=>{as=s.docs.map(d=>d.data());draw()});
+$("#qa-post").onclick=async()=>{const v=$("#qa-in").value.trim();if(!v)return;const id="q"+Date.now()+Math.random().toString(36).slice(2,6);try{await db.doc("questions/"+id).set({q:v.slice(0,600),name:nick(),t:Date.now()});$("#qa-in").value="";$("#qa-note").textContent="Post ho gaya ✔";addXp(3)}catch(e){$("#qa-note").textContent="Post nahi hua (permission?)."}};
+saveScore()})();
+/* ---------- AI ---------- */
+const hist=[];const SYS="Tum PhysicsVerse ke physics tutor ho. Jawab Roman Urdu (Urdu in Latin script) me do, FSc/A-level student ke liye. Pehle concept simple lafzon me, phir formula, phir step-by-step hal. Zaroorat ho to chhoti analogy do. Aakhir me ek chhota practice sawal poochho.";
+(async()=>{try{sample=await claude.use("sample");if(sample){const l=await sample.limits();webOK=!!(l&&l.webSearch)}}catch(e){}
+$("#ai-note").textContent=sample?(webOK?"🌐 Internet search on hai.":"AI tayyar hai."):"AI is view me available nahi — Claude me page kholen."})();
+function bubble(c,t){const d=document.createElement("div");d.className="msg "+c;d.textContent=t;$("#chat").append(d);$("#chat").scrollTop=1e9;return d}
+$("#ai-go").onclick=ask;$("#ai-in").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask()}};
+async function ask(){const v=$("#ai-in").value.trim();if(!v)return;if(!sample){try{sample=await claude.use("sample")}catch(e){}}if(!sample){bubble("ai","AI is view me available nahi. Page ko claude.ai me khol kar sign in karen aur dobara try karen.");return}if(!webOK){try{const l=await sample.limits();webOK=!!(l&&l.webSearch)}catch(e){}}$("#ai-in").value="";bubble("me",v);const out=bubble("ai","Soch raha hoon…");
+hist.push({role:"user",content:(hist.length?"":SYS+"\n\nStudent: ")+v});
+try{const r=await sample(hist.slice(-10),{cache:false,webSearch:webOK,onText:({text})=>{out.textContent=text;$("#chat").scrollTop=1e9}});out.textContent=r.text;hist.push({role:"assistant",content:r.text});
+if(r.sources&&r.sources.length){const s=document.createElement("div");s.className="mu";s.textContent="Sources: ";r.sources.slice(0,4).forEach(x=>{if(/^https?:/.test(x.url)){const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent=(x.title||x.url).slice(0,40)+" ";a.style.color="var(--ac)";s.append(a)}});out.append(s)}addXp(2)}catch(e){const m=(e&&(e.message||e.code))||"unknown error";if(webOK){try{const r2=await sample(hist.slice(-10),{cache:false});out.textContent=r2.text;hist.push({role:"assistant",content:r2.text});addXp(2);return}catch(e2){}}out.textContent="AI jawab nahi de saka: "+m+(e&&e.code==="not_granted"?" — permission allow karen aur dobara bhejen.":"");hist.pop()}};
+</script>
+</body>
+</html>
